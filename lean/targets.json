@@ -9,5 +9,33 @@
   "harness_revision": "d1b183641e0034958572fd9d11ea0f424bd7d938",
   "repository": "lean4human/L4H-20261212-071353-94C5-ReciprocalSigmaProposedFourthMinimum",
   "schema": "mathesis.paper-targets.v1",
-  "targets": {}
+  "targets": {
+    "proposition": {
+      "kind": "open-question",
+      "reading": {
+        "en": {
+          "statement": "For a positive integer $k$, define\n\n$$\\sigma(d)=\\sum_{e\\mid d}e,\\qquad g(k)=\\sum_{d\\mid k}\\frac{1}{\\sigma(d)}.$$\n\nSet $N=4658179125600$.\n\nIs $N$ the least positive integer $k$ with $\\lfloor g(k)\\rfloor=4$, as Robert Israel proposed?",
+          "title": "Proposed fourth minimum for reciprocal divisor-sum totals",
+          "value": "The proposed fourth term requires both attainment at the stated candidate and a lower bound on all positive arguments at that floor level."
+        },
+        "zh": {
+          "statement": "对正整数 $k$，定义\n\n$$\\sigma(d)=\\sum_{e\\mid d}e,\\qquad g(k)=\\sum_{d\\mid k}\\frac{1}{\\sigma(d)}.$$\n\n令 $N=4658179125600$。\n\nRobert Israel 所给的 $N$ 是否为使 $\\lfloor g(k)\\rfloor=4$ 成立的最小正整数 $k$？",
+          "title": "约数和倒数总和的第四层最小元猜测",
+          "value": "第四项的猜测同时要求给定候选达到该层级，并要求该层级中的所有正整数自变量都不小于候选。"
+        }
+      },
+      "source": {
+        "authors": [
+          "Robert Israel"
+        ],
+        "locator": "Comments, Robert Israel’s conjectured values of December 24, 2015, the fourth term.",
+        "path": "README.md",
+        "prior_credit": "Robert Israel proposed the fourth term. The sequence data credited to Hiroaki Yamanouchi list the same value.",
+        "revision": "2c94fde1153ff3805f8627a888e6dbdc56cdd598",
+        "sha256": "276f616bbf075b4ff95ad9c6eb486690a01c5d4578e51fedd8aa9a15a419c7c4"
+      },
+      "state": "preparing",
+      "target_digest": "b82ec293410b724f20c9dbc276924c5afd807e404211567b6e87a213408c2194"
+    }
+  }
 }
