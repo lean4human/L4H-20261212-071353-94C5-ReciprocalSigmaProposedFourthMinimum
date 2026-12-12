@@ -1,0 +1,49 @@
+{
+  "clauses": [
+    {
+      "boundary_cases": "The argument one enters the definition. Its unique divisor is one, whose divisor sum and reciprocal both equal one.",
+      "clause": "divisor-sum-definition",
+      "conclusion": "Finset.sum forms the rational total of the reciprocals of the individual divisor sums, with one term for every positive divisor.",
+      "definitions": "The exponent one in ArithmeticFunction.sigma gives the sum of the divisors themselves. The cast to the rationals precedes reciprocal division.",
+      "dependencies": "Mathlib supplies natural divisors, the arithmetic sigma function, finset summation, and rational division.",
+      "hypotheses": "Positivity in the level set ensures that the argument is positive. Each member of its natural divisor finset is positive.",
+      "nonvacuity": "Every positive argument has one as a divisor, and each divisor sum includes one. All denominators used by the target are therefore positive.",
+      "quantifiers": "For each positive argument the outer sum ranges over all its positive divisors. The inner sum ranges over all positive divisors of each such divisor.",
+      "scope_and_credit": "The divisor-sum total follows the sequence definition in Jaroslav Krizek’s OEIS entry and Robert Israel’s notation in his signed comment.",
+      "verdict": "matches"
+    },
+    {
+      "boundary_cases": "Zero is excluded. The argument one has total one and lies outside the fourth level. The lower endpoint four is included and five is excluded.",
+      "clause": "positive-integer-domain-and-floor",
+      "conclusion": "A positive argument belongs to the fourth level precisely when its rational total is at least four and strictly less than five.",
+      "definitions": "The local sum takes natural-number inputs and has rational codomain. The floor is integer valued and is compared with the integer four.",
+      "dependencies": "Mathlib provides the rational floor into the integers and the exact order on the rational and natural number types.",
+      "hypotheses": "The strict inequality with zero selects the positive natural numbers. Divisors are positive and the reciprocal total is computed exactly in the rationals.",
+      "nonvacuity": "The proposed positive candidate has rational total 2892231281 divided by 719953920. This is at least four and less than five.",
+      "quantifiers": "The admissible set includes every natural number that is positive and meets the floor equality. There is no finite upper bound on the arguments.",
+      "scope_and_credit": "The sequence definition gives floor equality at each index. Israel’s comment specifies the fourth index, and the frozen assumptions describe the domains used in that definition.",
+      "verdict": "matches"
+    },
+    {
+      "boundary_cases": "The candidate itself is included in the universal comparison. A smaller natural number contributes a counterexample only if it is positive and has floor four.",
+      "clause": "proposed-fourth-least-element",
+      "conclusion": "The positive proposition says the stated candidate attains the fourth level and is its global minimum. A smaller positive member of that level would refute it.",
+      "definitions": "IsLeast expresses membership and the lower-bound property for the same set. The natural-number numeral is exactly the value named in the source.",
+      "dependencies": "The target uses the Mathlib meaning of IsLeast. The separate theorem that both level sets have the same minimizer supplies no concrete fourth-level value.",
+      "hypotheses": "Competitors range over all positive natural numbers whose rational reciprocal-divisor total has floor four. The ordering is the ordinary natural-number order.",
+      "nonvacuity": "The candidate attains floor four by the exact rational value recorded in the review evidence. The lower-bound obligation applies to all members of the level.",
+      "quantifiers": "The stated candidate must itself lie in the fourth level, and every positive integer in that level must be greater than or equal to the candidate.",
+      "scope_and_credit": "Robert Israel proposed the concrete fourth term in December 2015. The sequence lists the same value under the extension credit to Hiroaki Yamanouchi.",
+      "verdict": "matches"
+    }
+  ],
+  "disposition": "supported",
+  "omitted_source_clauses": [],
+  "proposal_digest": "0eff4d5e12c7d3eb87ec7df350e56284dda012afd11c6579374b812cf13a068b",
+  "repository": "lean4human/L4H-20261212-071353-94C5-ReciprocalSigmaProposedFourthMinimum",
+  "reviewer_operation": "site-review-ek46VO6yC_cdO2l-lCnuaFejQ7ptfkqhjNSpGZXBAgw",
+  "schema": "mathesis.paper-target-audit.v1",
+  "source_completeness_argument": "The sequence definition and the signed fourth-term comment jointly specify the exact candidate, the positive divisor domains, the floor equality, and the requested minimum. The frozen definition computes the rational total and IsLeast combines candidate membership with a lower bound for every eligible positive argument. The accompanying caution about minimality marks the original assertion as a conjecture. The sequence extension records the same value with its own credit.",
+  "source_digest": "276f616bbf075b4ff95ad9c6eb486690a01c5d4578e51fedd8aa9a15a419c7c4",
+  "target_id": "proposition"
+}
