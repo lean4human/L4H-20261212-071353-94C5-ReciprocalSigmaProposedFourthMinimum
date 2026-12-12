@@ -28,10 +28,6 @@ theorem zeta_recip_apply (n : ℕ) :
       sigmaSum n :=
   ArithmeticFunction.coe_zeta_mul_apply
 
-theorem sigmaSum_mul {m n : ℕ} (h : m.Coprime n) :
-    sigmaSum (m * n) = sigmaSum m * sigmaSum n := by
-  simpa only [zeta_recip_apply] using sigmaSum_is_mult.map_mul_of_coprime h
-
 def geom (p k : ℕ) : ℕ := ∑ i ∈ Finset.range (k + 1), p ^ i
 
 def localTotal (p k : ℕ) : ℚ := ∑ i ∈ Finset.range (k + 1), 1 / (geom p i : ℚ)
@@ -49,20 +45,6 @@ theorem geom_pos (p k : ℕ) : 0 < geom p k := by
   simp only [pow_zero] at h
   omega
 
-theorem localTotal_nonneg (p k : ℕ) : 0 ≤ localTotal p k := by
-  unfold localTotal
-  positivity
-
-theorem localTotal_prime_order {p q k : ℕ} (hpq : p ≤ q) :
-    localTotal q k ≤ localTotal p k := by
-  apply Finset.sum_le_sum
-  intro i hi
-  have hle : geom p i ≤ geom q i := by
-    apply Finset.sum_le_sum
-    intro j hj
-    exact Nat.pow_le_pow_left hpq _
-  exact one_div_le_one_div_of_le (by exact_mod_cast geom_pos p i) (by exact_mod_cast hle)
-
 theorem sigmaSum_factored {n : ℕ} (hn : n ≠ 0) :
     sigmaSum n = ∏ p ∈ n.primeFactors, localTotal p (n.factorization p) := by
   rw [← zeta_recip_apply, sigmaSum_is_mult.multiplicative_factorization _ hn]
@@ -79,81 +61,7 @@ theorem sigmaSum_nonneg (n : ℕ) : 0 ≤ sigmaSum n := by
   unfold sigmaSum
   positivity
 
-theorem replace_missing_prime {n p q : ℕ} (hn : 0 < n) (hp : p.Prime) (hq : q.Prime)
-    (hpq : p < q) (hpn : ¬ p ∣ n) (hqn : q ∣ n) :
-    ∃ m, 0 < m ∧ m < n ∧ sigmaSum n ≤ sigmaSum m := by
-  let e := n.factorization q
-  have he : 0 < e := hq.factorization_pos_of_dvd hn.ne' hqn
-  have hpow : q ^ e ∣ n := (hq.pow_dvd_iff_le_factorization hn.ne').mpr le_rfl
-  obtain ⟨a, hna⟩ := hpow
-  have ha : 0 < a := by
-    by_contra! ha
-    simp [Nat.eq_zero_of_le_zero ha] at hna
-    omega
-  have hqa : ¬ q ∣ a := by
-    rintro ⟨b, hb⟩
-    have h : q ^ (e + 1) ∣ n := ⟨b, by rw [hna, hb, pow_succ, mul_assoc]⟩
-    have hbad : e + 1 ≤ e := (hq.pow_dvd_iff_le_factorization hn.ne').mp h
-    omega
-  have hpa : ¬ p ∣ a := by
-    intro h
-    exact hpn (h.trans ⟨q ^ e, by simpa [Nat.mul_comm] using hna⟩)
-  have hcp := (hp.coprime_iff_not_dvd.mpr hpa).pow_left e
-  have hcq := (hq.coprime_iff_not_dvd.mpr hqa).pow_left e
-  refine ⟨p ^ e * a, Nat.mul_pos (Nat.pow_pos hp.pos) ha, ?_, ?_⟩
-  · rw [hna]
-    exact Nat.mul_lt_mul_of_pos_right (Nat.pow_lt_pow_left hpq he.ne') ha
-  · rw [hna, sigmaSum_mul hcq, sigmaSum_mul hcp, sigmaSum_prime_pow hp, sigmaSum_prime_pow hq]
-    exact mul_le_mul_of_nonneg_right (localTotal_prime_order hpq.le) (sigmaSum_nonneg a)
-
-theorem least_prime_support_initial {n : ℕ} (hn : 0 < n) {c : ℚ}
-    (h : c ≤ sigmaSum n) (least : ∀ m, 0 < m → m < n → sigmaSum m < c) :
-    ∀ {p q : ℕ}, p.Prime → q.Prime → p < q → q ∣ n → p ∣ n := by
-  intro p q hp hq hpq hqn
-  by_contra hpn
-  obtain ⟨m, hm, hmn, hval⟩ := replace_missing_prime hn hp hq hpq hpn hqn
-  exact (not_lt_of_ge (h.trans hval)) (least m hm hmn)
-
-end ReciprocalSigma
-
-namespace ReciprocalSigma
-
 def fourthCandidate : ℕ := 4658179125600
-
-theorem fourthCandidate_exact : sigmaSum fourthCandidate = 2892231281 / 719953920 := by
-  rw [show fourthCandidate = ((2 : ℕ) ^ 5 * ((3 : ℕ) ^ 3 * ((5 : ℕ) ^ 2 * ((7 : ℕ) ^ 1 * ((11 : ℕ) ^ 1 * ((13 : ℕ) ^ 1 * ((17 : ℕ) ^ 1 * ((19 : ℕ) ^ 1 * ((23 : ℕ) ^ 1 * ((29 : ℕ) ^ 1)))))))))) from rfl]
-  rw [sigmaSum_mul (m := (2 : ℕ) ^ 5) (n := (3 : ℕ) ^ 3 * ((5 : ℕ) ^ 2 * ((7 : ℕ) ^ 1 * ((11 : ℕ) ^ 1 * ((13 : ℕ) ^ 1 * ((17 : ℕ) ^ 1 * ((19 : ℕ) ^ 1 * ((23 : ℕ) ^ 1 * ((29 : ℕ) ^ 1))))))))) (by decide)]
-  rw [sigmaSum_prime_pow (p := 2) (k := 5) (by decide)]
-  rw [sigmaSum_mul (m := (3 : ℕ) ^ 3) (n := (5 : ℕ) ^ 2 * ((7 : ℕ) ^ 1 * ((11 : ℕ) ^ 1 * ((13 : ℕ) ^ 1 * ((17 : ℕ) ^ 1 * ((19 : ℕ) ^ 1 * ((23 : ℕ) ^ 1 * ((29 : ℕ) ^ 1)))))))) (by decide)]
-  rw [sigmaSum_prime_pow (p := 3) (k := 3) (by decide)]
-  rw [sigmaSum_mul (m := (5 : ℕ) ^ 2) (n := (7 : ℕ) ^ 1 * ((11 : ℕ) ^ 1 * ((13 : ℕ) ^ 1 * ((17 : ℕ) ^ 1 * ((19 : ℕ) ^ 1 * ((23 : ℕ) ^ 1 * ((29 : ℕ) ^ 1))))))) (by decide)]
-  rw [sigmaSum_prime_pow (p := 5) (k := 2) (by decide)]
-  rw [sigmaSum_mul (m := (7 : ℕ) ^ 1) (n := (11 : ℕ) ^ 1 * ((13 : ℕ) ^ 1 * ((17 : ℕ) ^ 1 * ((19 : ℕ) ^ 1 * ((23 : ℕ) ^ 1 * ((29 : ℕ) ^ 1)))))) (by decide)]
-  rw [sigmaSum_prime_pow (p := 7) (k := 1) (by decide)]
-  rw [sigmaSum_mul (m := (11 : ℕ) ^ 1) (n := (13 : ℕ) ^ 1 * ((17 : ℕ) ^ 1 * ((19 : ℕ) ^ 1 * ((23 : ℕ) ^ 1 * ((29 : ℕ) ^ 1))))) (by decide)]
-  rw [sigmaSum_prime_pow (p := 11) (k := 1) (by decide)]
-  rw [sigmaSum_mul (m := (13 : ℕ) ^ 1) (n := (17 : ℕ) ^ 1 * ((19 : ℕ) ^ 1 * ((23 : ℕ) ^ 1 * ((29 : ℕ) ^ 1)))) (by decide)]
-  rw [sigmaSum_prime_pow (p := 13) (k := 1) (by decide)]
-  rw [sigmaSum_mul (m := (17 : ℕ) ^ 1) (n := (19 : ℕ) ^ 1 * ((23 : ℕ) ^ 1 * ((29 : ℕ) ^ 1))) (by decide)]
-  rw [sigmaSum_prime_pow (p := 17) (k := 1) (by decide)]
-  rw [sigmaSum_mul (m := (19 : ℕ) ^ 1) (n := (23 : ℕ) ^ 1 * ((29 : ℕ) ^ 1)) (by decide)]
-  rw [sigmaSum_prime_pow (p := 19) (k := 1) (by decide)]
-  rw [sigmaSum_mul (m := (23 : ℕ) ^ 1) (n := (29 : ℕ) ^ 1) (by decide)]
-  rw [sigmaSum_prime_pow (p := 23) (k := 1) (by decide)]
-  rw [sigmaSum_prime_pow (p := 29) (k := 1) (by decide)]
-  decide +kernel
-
-theorem fourthCandidate_mem : 0 < fourthCandidate ∧ Int.floor (sigmaSum fourthCandidate) = 4 := by
-  refine ⟨by decide, ?_⟩
-  rw [fourthCandidate_exact]
-  apply Int.floor_eq_iff.mpr
-  norm_num
-
-end ReciprocalSigma
-
-open scoped BigOperators
-
-namespace ReciprocalSigma
 
 def term (p e : ℕ) : ℚ := 1 / (geom p e : ℚ)
 
@@ -428,9 +336,31 @@ theorem fourth_large_prime_gain : (8 / 5 : ℚ) * gain 107 37 0 ≤ 1 := by
   rw [gain_first]
   decide +kernel
 
-theorem fourth_global_margin : (sigmaSum fourthCandidate / 4) ^ (107 : ℕ) < (8 / 5 : ℚ) := by
-  rw [fourthCandidate_exact]
+theorem fourthCandidate_pos : 0 < fourthCandidate := by decide +kernel
+
+theorem fourthCandidate_value :
+    sigmaSum fourthCandidate = ∏ p ∈ fourthPrimes.toFinset, localTotal p (fourthExponent p) := by
+  rw [← total_product fourthCandidate_pos.ne' fourthCandidate_support]
+  exact Finset.prod_congr rfl (fun p hp => by rw [fourthCandidate_factorization hp])
+
+theorem fourthCandidate_bounds :
+    (4 : ℚ) ≤ sigmaSum fourthCandidate ∧ sigmaSum fourthCandidate ≤ 401725 / 100000 := by
+  rw [fourthCandidate_value, List.prod_toFinset _ fourthPrimes_nodup]
   decide +kernel
+
+theorem fourthCandidate_mem : 0 < fourthCandidate ∧ Int.floor (sigmaSum fourthCandidate) = 4 := by
+  refine ⟨fourthCandidate_pos, Int.floor_eq_iff.mpr ?_⟩
+  obtain ⟨hl, hu⟩ := fourthCandidate_bounds
+  constructor
+  · simpa using hl
+  · norm_num
+    exact hu.trans_lt (by norm_num)
+
+theorem fourth_global_margin : (sigmaSum fourthCandidate / 4) ^ (107 : ℕ) < (8 / 5 : ℚ) := by
+  have h : ((401725 / 100000 : ℚ) / 4) ^ (107 : ℕ) < 8 / 5 := by decide +kernel
+  have hmono := pow_le_pow_left₀ (div_nonneg (sigmaSum_nonneg fourthCandidate) (by norm_num))
+    (div_le_div_of_nonneg_right fourthCandidate_bounds.2 (by norm_num : (0 : ℚ) ≤ 4)) 107
+  exact hmono.trans_lt h
 
 theorem fourth_vector_check :
     (vectors fourthChoices fourthPrimes).all
