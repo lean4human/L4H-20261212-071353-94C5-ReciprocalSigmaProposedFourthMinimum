@@ -24,6 +24,30 @@
           "value": "第四项的猜测同时要求给定候选达到该层级，并要求该层级中的所有正整数自变量都不小于候选。"
         }
       },
+      "review": {
+        "boundary_cases": "Zero is excluded, one has total one, and the fourth level includes a total of four and excludes a total of five. All positive arguments at the fourth level are compared.",
+        "correspondence": {
+          "conclusion": "The fixed fourth-term candidate is a member of the fourth level and is a lower bound for all positive integer arguments in that level.",
+          "correspondence": "Natural divisors, the sigma function with exponent one, rational reciprocals, integer floor, and IsLeast encode the domains, equality, and minimum of the conjecture.",
+          "definitions": "The divisor-sum function sums positive divisors, and the outer total adds the rational reciprocal of the divisor sum at each positive divisor of the argument.",
+          "hypotheses": "The argument and the divisors are positive integers, and the total is rational. The candidate and its competitors are evaluated with the same floor equality.",
+          "reviewer": "site-review-ek46VO6yC_cdO2l-lCnuaFejQ7ptfkqhjNSpGZXBAgw",
+          "scope": "This covers Israel’s separately stated fourth-term conjecture. The other candidate terms and the conjecture about common minima each have their own source locus.",
+          "source_statement": "The sequence definition specifies the least argument for each floor level. Israel’s signed comment supplies a concrete conjectured value for the fourth one."
+        },
+        "dependencies": "The correspondence uses Mathlib definitions of divisors, divisor sum, rational division, integer floor, and a least element in the usual natural-number order.",
+        "domains": "The input ranges over positive natural numbers, both divisor sums have positive divisors, and integer floor acts on the exact rational total.",
+        "evidence": {
+          "audit_sha256": "733ff718fa2f331a59a06da336526e2fc283c88fab63ea6ff36ee10ceecd8e5f",
+          "owner_pull_request": 1,
+          "proposal_sha256": "0eff4d5e12c7d3eb87ec7df350e56284dda012afd11c6579374b812cf13a068b"
+        },
+        "nonvacuity": "The stated candidate has a positive denominator in its exact rational total and attains floor four. The conjecture additionally asks for global minimality.",
+        "preparer": "site-publication-2c94fde1153ff3805f8627a888e6dbdc56cdd598",
+        "reviewer": "site-review-ek46VO6yC_cdO2l-lCnuaFejQ7ptfkqhjNSpGZXBAgw",
+        "source_sha256": "276f616bbf075b4ff95ad9c6eb486690a01c5d4578e51fedd8aa9a15a419c7c4",
+        "target_digest": "b82ec293410b724f20c9dbc276924c5afd807e404211567b6e87a213408c2194"
+      },
       "source": {
         "authors": [
           "Robert Israel"
@@ -34,7 +58,7 @@
         "revision": "2c94fde1153ff3805f8627a888e6dbdc56cdd598",
         "sha256": "276f616bbf075b4ff95ad9c6eb486690a01c5d4578e51fedd8aa9a15a419c7c4"
       },
-      "state": "preparing",
+      "state": "ready",
       "target_digest": "b82ec293410b724f20c9dbc276924c5afd807e404211567b6e87a213408c2194"
     }
   }

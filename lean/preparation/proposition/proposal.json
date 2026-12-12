@@ -1,0 +1,87 @@
+{
+  "clauses": [
+    {
+      "excerpt": "$$\\sigma(d)=\\sum_{e\\mid d}e,\\qquad g(k)=\\sum_{d\\mid k}\\frac{1}{\\sigma(d)}.$$",
+      "id": "divisor-sum-definition",
+      "lean_fragment": "Finset.sum k.divisors (fun d => 1 / (ArithmeticFunction.sigma 1 d : ℚ))",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "All arguments and divisors in these sums are positive integers, and the reciprocal sum is taken in the rational numbers.",
+      "id": "positive-integer-domain-and-floor",
+      "lean_fragment": "let g (k : ℕ) : ℚ :=\n    Finset.sum k.divisors (fun d => 1 / (ArithmeticFunction.sigma 1 d : ℚ))\n  IsLeast {k : ℕ | 0 < k ∧ Int.floor (g k) = (4 : ℤ)}\n    4658179125600",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "Set $N=4658179125600$.\n\nIs $N$ the least positive integer $k$ with $\\lfloor g(k)\\rfloor=4$, as Robert Israel proposed?",
+      "id": "proposed-fourth-least-element",
+      "lean_fragment": "IsLeast {k : ℕ | 0 < k ∧ Int.floor (g k) = (4 : ℤ)}\n    4658179125600",
+      "source": "README.md"
+    }
+  ],
+  "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+  },
+  "kind": "open-question",
+  "producer_operation": "site-publication-2c94fde1153ff3805f8627a888e6dbdc56cdd598",
+  "reading": {
+    "en": {
+      "contribution": "This entry records Israel’s fourth-term conjecture with both proof obligations. The candidate must attain the fourth floor level, and every positive integer at that level must be at least as large as the candidate.",
+      "credit": "Jaroslav Krizek authored the sequence entry. Robert Israel proposed the fourth term on December twenty-fourth, two thousand fifteen. The sequence extension credits Hiroaki Yamanouchi and lists the same fourth term.",
+      "motivation": "The sequence asks how early each integer floor level of the sum of reciprocal divisor sums first occurs. The fourth level gives a concrete test of the proposed first occurrence.",
+      "statement": "For a positive integer $k$, define\n\n$$\\sigma(d)=\\sum_{e\\mid d}e,\\qquad g(k)=\\sum_{d\\mid k}\\frac{1}{\\sigma(d)}.$$\n\nSet $N=4658179125600$.\n\nIs $N$ the least positive integer $k$ with $\\lfloor g(k)\\rfloor=4$, as Robert Israel proposed?",
+      "title": "Proposed fourth minimum for reciprocal divisor-sum totals"
+    },
+    "zh": {
+      "contribution": "本条目形式化 Robert Israel 的第四项猜想。候选本身必须达到下取整为四的层级，且同层的每个正整数都必须大于或等于该候选。",
+      "credit": "Jaroslav Krizek 撰写该数列条目。Robert Israel 于二〇一五年十二月二十四日提出第四项候选。数列增补署名为 Hiroaki Yamanouchi，所列第四项与该候选相同。",
+      "motivation": "该数列记录约数和的倒数之和首次达到各个整数下取整层级时的正整数。第四层检验评论给出的候选是否为该层的首次出现。",
+      "statement": "对正整数 $k$，定义\n\n$$\\sigma(d)=\\sum_{e\\mid d}e,\\qquad g(k)=\\sum_{d\\mid k}\\frac{1}{\\sigma(d)}.$$\n\n令 $N=4658179125600$。\n\nRobert Israel 所给的 $N$ 是否为使 $\\lfloor g(k)\\rfloor=4$ 成立的最小正整数 $k$？",
+      "title": "约数和倒数总和的第四层最小元猜测"
+    }
+  },
+  "repository": "lean4human/L4H-20261212-071353-94C5-ReciprocalSigmaProposedFourthMinimum",
+  "review_scope": {
+    "boundary_cases": "Zero is excluded, one has total one, and the fourth level includes a total of four and excludes a total of five. All positive arguments at the fourth level are compared.",
+    "correspondence": {
+      "conclusion": "The fixed fourth-term candidate is a member of the fourth level and is a lower bound for all positive integer arguments in that level.",
+      "correspondence": "Natural divisors, the sigma function with exponent one, rational reciprocals, integer floor, and IsLeast encode the domains, equality, and minimum of the conjecture.",
+      "definitions": "The divisor-sum function sums positive divisors, and the outer total adds the rational reciprocal of the divisor sum at each positive divisor of the argument.",
+      "hypotheses": "The argument and the divisors are positive integers, and the total is rational. The candidate and its competitors are evaluated with the same floor equality.",
+      "reviewer": "site-review-ek46VO6yC_cdO2l-lCnuaFejQ7ptfkqhjNSpGZXBAgw",
+      "scope": "This covers Israel’s separately stated fourth-term conjecture. The other candidate terms and the conjecture about common minima each have their own source locus.",
+      "source_statement": "The sequence definition specifies the least argument for each floor level. Israel’s signed comment supplies a concrete conjectured value for the fourth one."
+    },
+    "dependencies": "The correspondence uses Mathlib definitions of divisors, divisor sum, rational division, integer floor, and a least element in the usual natural-number order.",
+    "domains": "The input ranges over positive natural numbers, both divisor sums have positive divisors, and integer floor acts on the exact rational total.",
+    "nonvacuity": "The stated candidate has a positive denominator in its exact rational total and attains floor four. The conjecture additionally asks for global minimality.",
+    "preparer": "site-publication-2c94fde1153ff3805f8627a888e6dbdc56cdd598",
+    "reviewer": "site-review-ek46VO6yC_cdO2l-lCnuaFejQ7ptfkqhjNSpGZXBAgw",
+    "source_sha256": "276f616bbf075b4ff95ad9c6eb486690a01c5d4578e51fedd8aa9a15a419c7c4",
+    "target_digest": "b82ec293410b724f20c9dbc276924c5afd807e404211567b6e87a213408c2194"
+  },
+  "schema": "mathesis.paper-target-proposal.v1",
+  "source": {
+    "authors": [
+      "Robert Israel"
+    ],
+    "locator": "Comments, Robert Israel’s conjectured values of December 24, 2015, the fourth term.",
+    "path": "README.md",
+    "prior_credit": "Robert Israel proposed the fourth term. The sequence data credited to Hiroaki Yamanouchi list the same value.",
+    "revision": "2c94fde1153ff3805f8627a888e6dbdc56cdd598",
+    "sha256": "276f616bbf075b4ff95ad9c6eb486690a01c5d4578e51fedd8aa9a15a419c7c4"
+  },
+  "source_digest": "276f616bbf075b4ff95ad9c6eb486690a01c5d4578e51fedd8aa9a15a419c7c4",
+  "sources": {
+    "README.md": {
+      "sha256": "276f616bbf075b4ff95ad9c6eb486690a01c5d4578e51fedd8aa9a15a419c7c4"
+    }
+  },
+  "target": {
+    "lean": "import Mathlib\n\ndef wishpool_target_prop : Prop :=\n  let g (k : ℕ) : ℚ :=\n    Finset.sum k.divisors (fun d => 1 / (ArithmeticFunction.sigma 1 d : ℚ))\n  IsLeast {k : ℕ | 0 < k ∧ Int.floor (g k) = (4 : ℤ)}\n    4658179125600\n",
+    "state": "preparing",
+    "target_digest": "b82ec293410b724f20c9dbc276924c5afd807e404211567b6e87a213408c2194"
+  },
+  "target_id": "proposition"
+}
