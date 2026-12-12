@@ -155,159 +155,123 @@ open scoped BigOperators
 
 namespace ReciprocalSigma
 
-def powerMass : List ℕ → List ℕ → ℕ
-  | p :: ps, e :: es => p ^ e * powerMass ps es
-  | _, _ => 1
+def term (p e : ℕ) : ℚ := 1 / (geom p e : ℚ)
 
-def factorTotal : List ℕ → List ℕ → ℚ
-  | p :: ps, e :: es => localTotal p e * factorTotal ps es
-  | _, _ => 1
+theorem term_pos (p e : ℕ) : 0 < term p e := by
+  exact one_div_pos.mpr (by exact_mod_cast geom_pos p e)
 
-def fits : List ℕ → List ℕ → Prop
-  | _, [] => True
-  | _ :: ps, e :: es => 0 < e ∧ fits ps es
-  | [], _ :: _ => False
+theorem geom_mono (p : ℕ) : Monotone (geom p) := by
+  apply monotone_nat_of_le_succ
+  intro e
+  simp [geom, Finset.sum_range_succ]
 
-theorem powerMass_pos {ps es : List ℕ} (hp : ∀ p ∈ ps, 2 ≤ p) : 0 < powerMass ps es := by
-  induction ps generalizing es with
-  | nil => cases es <;> simp [powerMass]
-  | cons p ps ih =>
-    cases es with
-    | nil => simp [powerMass]
-    | cons e es =>
-      have h := hp p (by simp)
-      exact Nat.mul_pos (Nat.pow_pos (by omega)) (ih (fun q hq => hp q (by simp [hq])))
+theorem term_anti (p : ℕ) : Antitone (term p) := by
+  intro e f hef
+  exact one_div_le_one_div_of_le
+    (by exact_mod_cast geom_pos p e)
+    (by exact_mod_cast geom_mono p hef)
 
-theorem geom_ge_last (p k : ℕ) : p ^ k ≤ geom p k := by
-  unfold geom
-  exact Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_range.mpr (Nat.lt_succ_self _))
+theorem localTotal_succ (p e : ℕ) :
+    localTotal p (e + 1) = localTotal p e + term p (e + 1) := by
+  simp [localTotal, term, Finset.sum_range_succ]
 
-theorem localTotal_bound {p : ℕ} (hp : 2 ≤ p) (e : ℕ) :
-    localTotal p e ≤ (p : ℚ) / (p - 1) := by
-  let r : ℚ := 1 / (p : ℚ)
-  have hpos : 0 < (p : ℚ) := by exact_mod_cast (by omega : 0 < p)
-  have hgt : 1 < (p : ℚ) := by exact_mod_cast (by omega : 1 < p)
-  have hr0 : 0 ≤ r := (one_div_pos.mpr hpos).le
-  have hr1 : r < 1 := (div_lt_iff₀ hpos).2 (by linarith)
-  have hden : 0 < 1 - r := by linarith
-  calc
-    localTotal p e ≤ ∑ i ∈ Finset.range (e + 1), r ^ i := by
-      unfold localTotal
-      apply Finset.sum_le_sum
-      intro i hi
-      rw [div_pow, one_pow]
-      exact one_div_le_one_div_of_le (pow_pos hpos _) (by exact_mod_cast geom_ge_last p i)
-    _ ≤ 1 / (1 - r) := by
-      have hs : (∑ i ∈ Finset.range (e + 1), r ^ i) * (1 - r) = 1 - r ^ (e + 1) := by
-        induction e with
-        | zero => simp
-        | succ e ih =>
-          rw [Finset.sum_range_succ, add_mul, ih, pow_succ]
-          ring
-      apply (le_div_iff₀ hden).mpr
-      rw [hs]
-      linarith [pow_nonneg hr0 (e + 1)]
-    _ = _ := by
-      dsimp [r]
-      field_simp
+theorem localTotal_mono (p : ℕ) : Monotone (localTotal p) := by
+  apply monotone_nat_of_le_succ
+  intro e
+  rw [localTotal_succ]
+  linarith [term_pos p (e + 1)]
 
-def optimistic : List ℕ → ℕ → ℚ
-  | [], _ => 1
-  | p :: ps, budget => if p ≤ budget then (p : ℚ) / (p - 1) * optimistic ps (budget / p) else 1
+theorem localTotal_pos (p e : ℕ) : 0 < localTotal p e := by
+  refine lt_of_lt_of_le ?_ (localTotal_mono p (Nat.zero_le e))
+  simp [localTotal, geom]
 
-theorem optimistic_ge_one {ps : List ℕ} (hp : ∀ p ∈ ps, 2 ≤ p) (budget : ℕ) :
-    1 ≤ optimistic ps budget := by
-  induction ps generalizing budget with
-  | nil => simp [optimistic]
-  | cons p ps ih =>
-    have h := hp p (by simp)
-    have h' : 1 < (p : ℚ) := by exact_mod_cast (by omega : 1 < p)
-    have hc : 1 ≤ (p : ℚ) / (p - 1) := (le_div_iff₀ (by linarith)).2 (by linarith)
-    rw [optimistic]
-    split
-    · have hTail := ih (fun q hq => hp q (by simp [hq])) (budget / p)
-      nlinarith
-    · rfl
+theorem localTotal_ratio (p e : ℕ) :
+    localTotal p (e + 1) / localTotal p e = 1 + term p (e + 1) / localTotal p e := by
+  conv_lhs => rw [localTotal_succ, add_div, div_self (localTotal_pos p e).ne']
 
-theorem optimistic_sound {ps es : List ℕ} {budget : ℕ}
-    (hp : ∀ p ∈ ps, 2 ≤ p) (hf : fits ps es) (hm : powerMass ps es ≤ budget) :
-    factorTotal ps es ≤ optimistic ps budget := by
-  induction ps generalizing es budget with
-  | nil =>
-    cases es with
-    | nil => simp [factorTotal, optimistic]
-    | cons => exact False.elim hf
-  | cons p ps ih =>
-    cases es with
-    | nil => exact optimistic_ge_one hp budget
-    | cons e es =>
-      obtain ⟨he, ht⟩ := hf
-      have hp2 := hp p (by simp)
-      have hp0 : 0 < p := by omega
-      have hTailPrimes : ∀ q ∈ ps, 2 ≤ q := fun q hq => hp q (by simp [hq])
-      have ht0 := powerMass_pos (es := es) hTailPrimes
-      have hp_pow : p ≤ p ^ e := Nat.le_self_pow he.ne' p
-      have hMul : p * powerMass ps es ≤ budget :=
-        (Nat.mul_le_mul_right _ hp_pow).trans hm
-      have hpB : p ≤ budget := by
-        have hpa : p * 1 ≤ p * powerMass ps es := Nat.mul_le_mul_left _ (by omega)
-        simpa using hpa.trans hMul
-      have hMass : powerMass ps es ≤ budget / p :=
-        (Nat.le_div_iff_mul_le hp0).2 (by simpa [Nat.mul_comm] using hMul)
-      simp only [optimistic, hpB, ↓reduceIte]
-      calc
-        _ ≤ localTotal p e * optimistic ps (budget / p) :=
-          mul_le_mul_of_nonneg_left (ih hTailPrimes ht hMass) (localTotal_nonneg p e)
-        _ ≤ _ := mul_le_mul_of_nonneg_right (localTotal_bound hp2 e)
-          (zero_le_one.trans (optimistic_ge_one hTailPrimes _))
+theorem localTotal_ratio_anti (p : ℕ) :
+    Antitone (fun e => localTotal p (e + 1) / localTotal p e) := by
+  apply antitone_nat_of_succ_le
+  intro e
+  rw [localTotal_ratio p (e + 1), localTotal_ratio p e]
+  apply add_le_add le_rfl
+  exact (div_le_div_of_nonneg_right
+    (term_anti p (Nat.le_succ (e + 1))) (localTotal_pos p (e + 1)).le).trans
+    (div_le_div_of_nonneg_left (term_pos p (e + 1)).le
+      (localTotal_pos p e) (localTotal_mono p (Nat.le_succ e)))
 
-def scan : List ℕ → ℕ → ℚ → Bool
-  | [], _, value => decide (value < 4)
-  | p :: ps, budget, value =>
-    if value * optimistic (p :: ps) budget < 4 then true
-    else decide (value < 4) &&
-      (List.range (Nat.log p budget)).all
-        (fun k => scan ps (budget / p ^ (k + 1)) (value * localTotal p (k + 1)))
+def gain (d p e : ℕ) : ℚ := (localTotal p (e + 1) / localTotal p e) ^ d / p
 
-theorem scan_sound {ps es : List ℕ} {budget : ℕ} {value : ℚ}
-    (hp : ∀ p ∈ ps, 2 ≤ p) (hf : fits ps es) (hm : powerMass ps es ≤ budget)
-    (hv : 0 ≤ value) (hscan : scan ps budget value = true) : value * factorTotal ps es < 4 := by
-  induction ps generalizing es budget value with
-  | nil =>
-    cases es with
-    | nil => simpa [scan, factorTotal] using hscan
-    | cons => exact False.elim hf
-  | cons p ps ih =>
-    rw [scan] at hscan
-    split at hscan
-    · rename_i h
-      exact (mul_le_mul_of_nonneg_left (optimistic_sound hp hf hm) hv).trans_lt h
-    · simp only [Bool.and_eq_true, decide_eq_true_eq] at hscan
-      rcases hscan with ⟨hvalue, hall⟩
-      cases es with
-      | nil => simpa [factorTotal] using hvalue
-      | cons e es =>
-        obtain ⟨he, ht⟩ := hf
-        have hp1 : 1 < p := hp p (by simp)
-        have htail : ∀ q ∈ ps, 2 ≤ q := fun q hq => hp q (by simp [hq])
-        have hpos := powerMass_pos (es := es) htail
-        have hpow : p ^ e ≤ budget := by
-          have hd : p ^ e * 1 ≤ p ^ e * powerMass ps es := Nat.mul_le_mul_left _ (by omega)
-          simpa using hd.trans hm
-        have hlog := Nat.le_log_of_pow_le hp1 hpow
-        obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero he.ne'
-        have hk : k ∈ List.range (Nat.log p budget) := List.mem_range.mpr (by omega)
-        have hcase := List.all_eq_true.mp hall k hk
-        have hMass : powerMass ps es ≤ budget / p ^ (k + 1) :=
-          (Nat.le_div_iff_mul_le (Nat.pow_pos (by omega))).2 (by simpa [Nat.mul_comm, powerMass] using hm)
-        have h := ih htail ht hMass (mul_nonneg hv (localTotal_nonneg p _)) hcase
-        simpa only [factorTotal, mul_assoc] using h
+theorem gain_pos (d p e : ℕ) (hp : 0 < p) : 0 < gain d p e := by
+  unfold gain
+  exact div_pos (pow_pos (div_pos (localTotal_pos p _) (localTotal_pos p _)) _)
+    (by exact_mod_cast hp)
 
-def smallPrimes : List ℕ := [2,3,5,7,11,13,17,19,23,29,31]
+theorem gain_anti (d p : ℕ) (hp : 0 < p) : Antitone (gain d p) := by
+  intro e f hef
+  unfold gain
+  exact div_le_div_of_nonneg_right
+    (pow_le_pow_left₀ (div_nonneg (localTotal_pos p _).le (localTotal_pos p _).le)
+      (localTotal_ratio_anti p hef) _)
+    (by exact_mod_cast hp.le)
 
-theorem smallPrimes_scan : scan smallPrimes 4658179125599 1 = true := by
-  decide +kernel
+theorem localTotal_zero (p : ℕ) : localTotal p 0 = 1 := by
+  simp [localTotal, geom]
 
+theorem gain_first (d p : ℕ) : gain d p 0 = (1 + 1 / ((p : ℚ) + 1)) ^ d / p := by
+  rw [gain, localTotal_ratio, localTotal_zero, div_one]
+  have h : geom p 1 = p + 1 := by
+    norm_num [geom, Finset.sum_range_succ, Nat.add_comm]
+  simp [term, h]
+
+theorem gain_first_anti (d : ℕ) {p q : ℕ} (hp : 0 < p) (hpq : p ≤ q) :
+    gain d q 0 ≤ gain d p 0 := by
+  rw [gain_first, gain_first]
+  have hpq' : (p : ℚ) ≤ (q : ℚ) := by exact_mod_cast hpq
+  have hp' : (0 : ℚ) < p := by exact_mod_cast hp
+  have h : 1 + 1 / ((q : ℚ) + 1) ≤ 1 + 1 / ((p : ℚ) + 1) := by
+    gcongr
+  exact (div_le_div_of_nonneg_right (pow_le_pow_left₀ (by positivity) h _) (hp'.le.trans hpq')).trans
+    (div_le_div_of_nonneg_left (by positivity) hp' hpq')
+
+def score (d p e : ℕ) : ℚ := localTotal p e ^ d / (p : ℚ) ^ e
+
+theorem score_pos (d p e : ℕ) (hp : 0 < p) : 0 < score d p e := by
+  unfold score
+  exact div_pos (pow_pos (localTotal_pos p e) _) (pow_pos (by exact_mod_cast hp) _)
+
+theorem score_succ (d p e : ℕ) (hp : 0 < p) :
+    score d p (e + 1) = score d p e * gain d p e := by
+  have hp' : (0 : ℚ) < p := by exact_mod_cast hp
+  unfold score gain
+  rw [div_pow, pow_succ (p : ℚ) e]
+  field_simp [hp'.ne', (localTotal_pos p e).ne']
+
+theorem score_le_of_gain_le (d p E : ℕ) (hp : 0 < p) (hg : gain d p E ≤ 1)
+    {a b : ℕ} (hEa : E ≤ a) (hab : a ≤ b) : score d p b ≤ score d p a := by
+  induction b, hab using Nat.le_induction with
+  | base => rfl
+  | succ b hab ih =>
+    have hgb := (gain_anti d p hp (hEa.trans hab)).trans hg
+    rw [score_succ d p b hp]
+    exact (mul_le_of_le_one_right (score_pos d p b hp).le hgb).trans ih
+
+theorem score_le_of_one_le_gain (d p E : ℕ) (hp : 0 < p)
+    (hg : ∀ e < E, 1 ≤ gain d p e) {a b : ℕ} (hab : a ≤ b) (hE : b ≤ E) :
+    score d p a ≤ score d p b := by
+  induction b, hab using Nat.le_induction with
+  | base => rfl
+  | succ b hab ih =>
+    rw [score_succ d p b hp]
+    exact (ih (b.le_succ.trans hE)).trans
+      (le_mul_of_one_le_right (score_pos d p b hp).le (hg b (by omega)))
+
+theorem score_le_best (d p E e : ℕ) (hp : 0 < p)
+    (hbelow : ∀ i < E, 1 ≤ gain d p i) (habove : gain d p E ≤ 1) :
+    score d p e ≤ score d p E := by
+  rcases le_total e E with he | he
+  · exact score_le_of_one_le_gain d p E hp hbelow he le_rfl
+  · exact score_le_of_gain_le d p E hp habove le_rfl he
 
 end ReciprocalSigma
 
@@ -315,107 +279,264 @@ open scoped BigOperators
 
 namespace ReciprocalSigma
 
-def firstTwelve : Finset ℕ := (smallPrimes ++ [37]).toFinset
+theorem support_measure {n : ℕ} (hn : n ≠ 0) :
+    ∏ p ∈ n.primeFactors, p ^ n.factorization p = n := by
+  rw [← Nat.prod_factorization_eq_prod_primeFactors]
+  exact Nat.prod_factorization_pow_eq_self hn
 
-theorem firstTwelve_props (p : ℕ) (hp : p ∈ firstTwelve) : p.Prime ∧ p ≤ 37 := by
-  simp [firstTwelve, smallPrimes] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+theorem score_zero (d p : ℕ) : score d p 0 = 1 := by
+  simp [score, localTotal_zero]
 
-theorem firstTwelve_prod : (∏ p ∈ firstTwelve, p) = 7420738134810 := by decide +kernel
+theorem score_product (d : ℕ) {n : ℕ} (hn : n ≠ 0) (s : Finset ℕ)
+    (hs : n.primeFactors ⊆ s) :
+    ∏ p ∈ s, score d p (n.factorization p) = sigmaSum n ^ d / n := by
+  rw [← Finset.prod_subset hs (f := fun p => score d p (n.factorization p))]
+  · simp only [score, Finset.prod_div_distrib, Finset.prod_pow]
+    rw [← sigmaSum_factored hn]
+    congr 1
+    exact_mod_cast support_measure hn
+  · intro p hp hnot
+    have he : n.factorization p = 0 := by
+      simpa only [← Nat.support_factorization, Finsupp.notMem_support_iff] using hnot
+    rw [he, score_zero]
 
-theorem prime_any_above_thirty_one {q : ℕ} (h : 31 < q) (hq : q.Prime) : 37 ≤ q := by
-  by_contra! hq37
-  interval_cases q <;> exact (by decide : ¬ Nat.Prime _) hq
+theorem ratio_product (d : ℕ) {N n : ℕ} (hN : N ≠ 0) (hn : n ≠ 0) (s : Finset ℕ)
+    (hsN : N.primeFactors ⊆ s) (hsn : n.primeFactors ⊆ s) :
+    ∏ p ∈ s, score d p (N.factorization p) / score d p (n.factorization p) =
+      (sigmaSum N / sigmaSum n) ^ d * ((n : ℚ) / N) := by
+  rw [Finset.prod_div_distrib, score_product d hN s hsN, score_product d hn s hsn]
+  simp only [div_eq_mul_inv, mul_inv_rev, inv_inv]
+  ring
 
-theorem prime_le_thirty_one_mem {q : ℕ} (hq : q.Prime) (h : q ≤ 31) : q ∈ smallPrimes := by
-  have hc : ∀ q : Fin 32, Nat.Prime q.val → q.val ∈ smallPrimes := by decide +kernel
-  exact hc ⟨q, by omega⟩ hq
+theorem local_loss_lt {s : Finset ℕ} {f : ℕ → ℚ} {p : ℕ} (hp : p ∈ s)
+    (hf : ∀ q ∈ s, 1 ≤ f q) {b : ℚ} (hb : (∏ q ∈ s, f q) < b) :
+    f p < b := by
+  have hp' := hf p hp
+  have hh : 1 ≤ ∏ q ∈ s.erase p, f q :=
+    Finset.one_le_prod₀ (fun q hq => hf q (Finset.mem_of_mem_erase hq))
+  rw [← Finset.mul_prod_erase s f hp] at hb
+  exact (le_mul_of_one_le_right (zero_le_one.trans hp') hh).trans_lt hb
 
-theorem small_support {n : ℕ} (hn : 0 < n) (hbound : n < fourthCandidate)
-    (hi : ∀ {p q : ℕ}, p.Prime → q.Prime → p < q → q ∣ n → p ∣ n) :
-    ∀ q ∈ n.primeFactors, q ∈ smallPrimes := by
-  intro q hq
-  have hqPrime := Nat.prime_of_mem_primeFactors hq
-  have hqn := Nat.dvd_of_mem_primeFactors hq
-  by_cases hh : q ≤ 31
-  · exact prime_le_thirty_one_mem hqPrime hh
-  · have h37 := prime_any_above_thirty_one (by omega) hqPrime
-    have hsub : firstTwelve ⊆ n.primeFactors := by
-      intro p hp
-      obtain ⟨hpPrime, hp37⟩ := firstTwelve_props p hp
-      have hpd : p ∣ n := (lt_or_eq_of_le (hp37.trans h37)).elim
-        (fun h => hi hpPrime hqPrime h hqn) (fun h => h.symm ▸ hqn)
-      exact Nat.mem_primeFactors.mpr ⟨hpPrime, hpd, hn.ne'⟩
-    have hd : (∏ p ∈ firstTwelve, p) ∣ n :=
-      (Finset.prod_dvd_prod_of_subset _ _ id hsub).trans (Nat.prod_primeFactors_dvd n)
-    rw [firstTwelve_prod] at hd
-    have hl := Nat.le_of_dvd hn hd
-    unfold fourthCandidate at hbound
-    omega
+theorem mass_product {n : ℕ} (hn : n ≠ 0) {s : Finset ℕ} (hs : n.primeFactors ⊆ s) :
+    ∏ p ∈ s, p ^ n.factorization p = n := by
+  rw [← Finset.prod_subset hs (f := fun p => p ^ n.factorization p), support_measure hn]
+  intro p hp hnot
+  have he : n.factorization p = 0 := by
+    simpa only [← Nat.support_factorization, Finsupp.notMem_support_iff] using hnot
+  rw [he, pow_zero]
 
-theorem initial_exponents (ps : List ℕ) (hs : ps.Pairwise (· < ·)) (s : Finset ℕ)
-    (e : ℕ → ℕ) (hsub : ∀ p ∈ s, p ∈ ps) (he : ∀ p ∈ s, 0 < e p)
-    (hi : ∀ p ∈ ps, ∀ q ∈ s, p < q → p ∈ s) :
-    ∃ es, fits ps es ∧
-      powerMass ps es = ∏ p ∈ s, p ^ e p ∧
-      factorTotal ps es = ∏ p ∈ s, localTotal p (e p) := by
-  induction ps generalizing s with
-  | nil =>
-    have hEmpty : s = ∅ := Finset.eq_empty_iff_forall_notMem.mpr
-      (fun p hp => List.not_mem_nil (hsub p hp))
-    exact ⟨[], by simp [hEmpty, fits, powerMass, factorTotal]⟩
+theorem total_product {n : ℕ} (hn : n ≠ 0) {s : Finset ℕ} (hs : n.primeFactors ⊆ s) :
+    ∏ p ∈ s, localTotal p (n.factorization p) = sigmaSum n := by
+  rw [← Finset.prod_subset hs (f := fun p => localTotal p (n.factorization p)),
+    ← sigmaSum_factored hn]
+  intro p hp hnot
+  have he : n.factorization p = 0 := by
+    simpa only [← Nat.support_factorization, Finsupp.notMem_support_iff] using hnot
+  rw [he, localTotal_zero]
+
+theorem factorization_power_product {s : Finset ℕ} {E : ℕ → ℕ}
+    (hs : ∀ p ∈ s, p.Prime) {p : ℕ} (hp : p ∈ s) :
+    (∏ q ∈ s, q ^ E q).factorization p = E p := by
+  rw [Nat.factorization_prod_apply (fun q hq => pow_ne_zero _ (hs q hq).ne_zero)]
+  rw [Finset.sum_eq_single_of_mem p hp]
+  · exact Nat.factorization_pow_self (hs p hp)
+  · intro q hq hne
+    apply Nat.factorization_eq_zero_of_not_dvd
+    intro h
+    have hdvd := (hs p hp).dvd_of_dvd_pow h
+    exact hne ((Nat.prime_dvd_prime_iff_eq (hs p hp) (hs q hq)).mp hdvd).symm
+
+theorem primeFactors_power_product {s : Finset ℕ} {E : ℕ → ℕ}
+    (hs : ∀ p ∈ s, p.Prime) : (∏ q ∈ s, q ^ E q).primeFactors ⊆ s := by
+  intro p hp
+  have hpp := Nat.prime_of_mem_primeFactors hp
+  have hpd := Nat.dvd_of_mem_primeFactors hp
+  obtain ⟨q, hq, hpq⟩ := (hpp.prime.dvd_finsetProd_iff _).mp hpd
+  have h := hpp.dvd_of_dvd_pow hpq
+  exact (Nat.prime_dvd_prime_iff_eq hpp (hs q hq)).mp h ▸ hq
+
+theorem factorization_eq_zero_outside {n : ℕ} {s : Finset ℕ}
+    (hs : n.primeFactors ⊆ s) {p : ℕ} (hp : p ∉ s) : n.factorization p = 0 := by
+  have hnot : p ∉ n.primeFactors := fun h => hp (hs h)
+  simpa only [← Nat.support_factorization, Finsupp.notMem_support_iff] using hnot
+
+def vectors (choices : ℕ → List ℕ) : List ℕ → List (ℕ × ℚ)
+  | [] => [(1, 1)]
+  | p :: ps => (choices p).flatMap fun e =>
+      (vectors choices ps).map fun (n, g) => (p ^ e * n, localTotal p e * g)
+
+theorem vectors_cover (choices : ℕ → List ℕ) (ps : List ℕ) (E : ℕ → ℕ)
+    (h : ∀ p ∈ ps, E p ∈ choices p) :
+    ((ps.map fun p => p ^ E p).prod, (ps.map fun p => localTotal p (E p)).prod)
+      ∈ vectors choices ps := by
+  induction ps with
+  | nil => simp [vectors]
   | cons p ps ih =>
-    obtain ⟨hgreater, hSorted⟩ := List.pairwise_cons.mp hs
-    by_cases hps : p ∈ s
-    · have hsub' (q : ℕ) (hq : q ∈ s.erase p) : q ∈ ps := by
-        have hx := Finset.mem_erase.mp hq
-        exact (List.mem_cons.mp (hsub q hx.2)).resolve_left hx.1
-      have hi' (x : ℕ) (hx : x ∈ ps) (y : ℕ) (hy : y ∈ s.erase p) (hxy : x < y) :
-          x ∈ s.erase p := Finset.mem_erase.mpr
-        ⟨(hgreater x hx).ne', hi x (by simp [hx]) y (Finset.mem_erase.mp hy).2 hxy⟩
-      obtain ⟨es, hf, hm, hg⟩ := ih hSorted (s.erase p) hsub'
-        (fun q hq => he q (Finset.mem_erase.mp hq).2) hi'
-      refine ⟨e p :: es, ⟨he p hps, hf⟩, ?_, ?_⟩
-      · rw [powerMass, hm, Finset.mul_prod_erase s (fun q => q ^ e q) hps]
-      · rw [factorTotal, hg, Finset.mul_prod_erase s (fun q => localTotal q (e q)) hps]
-    · have hEmpty : s = ∅ := Finset.eq_empty_iff_forall_notMem.mpr (fun q hq => by
-        rcases List.mem_cons.mp (hsub q hq) with rfl | hq'
-        · exact hps hq
-        · exact hps (hi p (by simp) q hq (hgreater q hq')))
-      exact ⟨[], by simp [hEmpty, fits, powerMass, factorTotal]⟩
+    rw [vectors, List.mem_flatMap]
+    refine ⟨E p, h p (by simp), List.mem_map.mpr ?_⟩
+    exact ⟨_, ih (fun q hq => h q (by simp [hq])), rfl⟩
 
-theorem initial_below_four {n : ℕ} (hn : 0 < n) (hb : n < fourthCandidate)
-    (hi : ∀ {p q : ℕ}, p.Prime → q.Prime → p < q → q ∣ n → p ∣ n) :
+def fourthPrimes : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31]
+
+def fourthExponent (p : ℕ) : ℕ :=
+  if p = 2 then 5 else if p = 3 then 3 else if p = 5 then 2 else if p ≤ 29 then 1 else 0
+
+def fourthChoices (p : ℕ) : List ℕ :=
+  if p = 2 then [4, 5, 6] else if p = 3 then [3, 4] else if p = 7 then [1, 2]
+  else if p = 29 ∨ p = 31 then [0, 1] else [fourthExponent p]
+
+theorem fourthPrimes_nodup : fourthPrimes.Nodup := by decide +kernel
+
+theorem fourthPrimes_prime (p : ℕ) (hp : p ∈ fourthPrimes.toFinset) : p.Prime := by
+  have hall : ∀ p ∈ fourthPrimes.toFinset, p.Prime := by decide +kernel
+  exact hall p hp
+
+theorem prime_small_four {p : ℕ} (hp : p.Prime) (hb : p < 37) :
+    p ∈ fourthPrimes.toFinset := by
+  have h : ∀ i : Fin 37, i.val.Prime → i.val ∈ fourthPrimes.toFinset := by decide +kernel
+  exact h ⟨p, hb⟩ hp
+
+theorem fourthCandidate_product :
+    fourthCandidate = ∏ p ∈ fourthPrimes.toFinset, p ^ fourthExponent p := by
+  rw [List.prod_toFinset _ fourthPrimes_nodup]
+  decide +kernel
+
+theorem fourthCandidate_support : fourthCandidate.primeFactors ⊆ fourthPrimes.toFinset := by
+  rw [fourthCandidate_product]
+  exact primeFactors_power_product fourthPrimes_prime
+
+theorem fourthCandidate_factorization {p : ℕ} (hp : p ∈ fourthPrimes.toFinset) :
+    fourthCandidate.factorization p = fourthExponent p := by
+  rw [fourthCandidate_product]
+  exact factorization_power_product fourthPrimes_prime hp
+
+def fourthLocalEvidence (p : ℕ) : Prop :=
+  let E := fourthExponent p
+  (E = 0 ∨ 1 ≤ gain 107 p (E - 1)) ∧ gain 107 p E ≤ 1 ∧
+    (8 / 5 : ℚ) * score 107 p (E + 2) ≤ score 107 p E ∧
+    ∀ e : Fin (E + 2), score 107 p E < (8 / 5 : ℚ) * score 107 p e.val →
+      e.val ∈ fourthChoices p
+
+theorem fourthLocalEvidence_checked {p : ℕ} (hp : p ∈ fourthPrimes.toFinset) :
+    fourthLocalEvidence p := by
+  simp only [List.mem_toFinset, fourthPrimes, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals unfold fourthLocalEvidence
+  all_goals decide +kernel
+
+theorem fourth_large_prime_gain : (8 / 5 : ℚ) * gain 107 37 0 ≤ 1 := by
+  rw [gain_first]
+  decide +kernel
+
+theorem fourth_global_margin : (sigmaSum fourthCandidate / 4) ^ (107 : ℕ) < (8 / 5 : ℚ) := by
+  rw [fourthCandidate_exact]
+  decide +kernel
+
+theorem fourth_vector_check :
+    (vectors fourthChoices fourthPrimes).all
+      (fun v => decide (v.1 < fourthCandidate → v.2 < 4)) = true := by
+  decide +kernel
+
+
+theorem fourth_large_prime_score {p e : ℕ} (hp : 37 ≤ p) (he : 0 < e) :
+    score 107 p e ≤ 1 / (8 / 5 : ℚ) := by
+  have hp0 : 0 < p := by omega
+  have hh : gain 107 p 0 ≤ 1 / (8 / 5 : ℚ) := by
+    apply (gain_first_anti 107 (by decide : 0 < 37) hp).trans
+    apply (le_div_iff₀ (by norm_num : (0 : ℚ) < 8 / 5)).mpr
+    rw [mul_comm]
+    exact fourth_large_prime_gain
+  have hle : gain 107 p 0 ≤ 1 := hh.trans (by norm_num)
+  apply (score_le_of_gain_le 107 p 0 hp0 hle (a := 1) (by omega) he).trans
+  simpa [score_zero] using (score_succ 107 p 0 hp0).le.trans (by simpa [score_zero] using hh)
+
+theorem fourth_local_bound {p : ℕ} (hp : p.Prime) (e : ℕ) :
+    score 107 p e ≤ score 107 p (fourthCandidate.factorization p) := by
+  by_cases hmem : p ∈ fourthPrimes.toFinset
+  · rw [fourthCandidate_factorization hmem]
+    obtain ⟨hlo, hhi, _, _⟩ := fourthLocalEvidence_checked hmem
+    apply score_le_best 107 p _ e hp.pos _ hhi
+    intro i hi
+    rcases hlo with h | h
+    · omega
+    · exact h.trans (gain_anti 107 p hp.pos (show i ≤ fourthExponent p - 1 by omega))
+  · rw [factorization_eq_zero_outside fourthCandidate_support hmem, score_zero]
+    by_cases he : e = 0
+    · simp [he, score_zero]
+    · have h37 : 37 ≤ p := by
+        by_contra! h
+        exact hmem (prime_small_four hp h)
+      exact (fourth_large_prime_score h37 (Nat.pos_of_ne_zero he)).trans (by norm_num)
+
+theorem fourth_compact_below {n : ℕ} (hn : 0 < n) (hb : n < fourthCandidate) :
     sigmaSum n < 4 := by
-  have hsub := small_support hn hb @hi
-  have hzero : n ≠ 0 := hn.ne'
-  have he (p : ℕ) (hp : p ∈ n.primeFactors) : 0 < n.factorization p :=
-    (Nat.prime_of_mem_primeFactors hp).factorization_pos_of_dvd hzero
-      (Nat.dvd_of_mem_primeFactors hp)
-  have hinit (p : ℕ) (hp : p ∈ smallPrimes) (q : ℕ) (hq : q ∈ n.primeFactors) (hpq : p < q) :
-      p ∈ n.primeFactors := by
-    have hpPrim : p.Prime := (firstTwelve_props p (by simp [firstTwelve, hp])).1
-    exact Nat.mem_primeFactors.mpr
-      ⟨hpPrim, hi hpPrim (Nat.prime_of_mem_primeFactors hq) hpq (Nat.dvd_of_mem_primeFactors hq), hzero⟩
-  obtain ⟨es, hf, hm, hg⟩ := initial_exponents smallPrimes (by decide +kernel)
-    n.primeFactors n.factorization hsub he hinit
-  have hp (p : ℕ) (hp : p ∈ smallPrimes) : 2 ≤ p :=
-    ((firstTwelve_props p (by simp [firstTwelve, hp])).1).two_le
-  rw [← Nat.prod_primeFactors_pow_factorization hzero] at hm
-  have hnBound : n ≤ 4658179125599 := by
-    unfold fourthCandidate at hb
-    omega
-  have hc := scan_sound hp hf (hm.trans_le hnBound) (by norm_num : (0 : ℚ) ≤ 1) smallPrimes_scan
-  rw [one_mul, hg, ← sigmaSum_factored hzero] at hc
-  exact hc
-
-theorem all_below_four (n : ℕ) (hn : 0 < n) (hb : n < fourthCandidate) : sigmaSum n < 4 := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    by_contra! h
-    exact (not_lt_of_ge h) (initial_below_four hn hb
-      (least_prime_support_initial hn h (fun m hm hmn => ih m hmn hm (hmn.trans hb))))
+  by_contra! hval
+  let s := fourthCandidate.primeFactors ∪ n.primeFactors
+  let loss (p : ℕ) := score 107 p (fourthCandidate.factorization p) /
+    score 107 p (n.factorization p)
+  have hprime (p : ℕ) (hp : p ∈ s) : p.Prime := by
+    rcases Finset.mem_union.mp hp with hp | hp
+    · exact Nat.prime_of_mem_primeFactors hp
+    · exact Nat.prime_of_mem_primeFactors hp
+  have hlo (p : ℕ) (hp : p ∈ s) : 1 ≤ loss p :=
+    (one_le_div (score_pos 107 p _ (hprime p hp).pos)).2
+      (fourth_local_bound (hprime p hp) _)
+  have hglobal : (∏ p ∈ s, loss p) < (8 / 5 : ℚ) := by
+    unfold loss
+    rw [ratio_product 107 fourthCandidate_mem.1.ne' hn.ne' s
+      Finset.subset_union_left Finset.subset_union_right]
+    have hratio : (n : ℚ) / fourthCandidate ≤ 1 :=
+      (div_le_one (by exact_mod_cast fourthCandidate_mem.1)).mpr (by exact_mod_cast hb.le)
+    have hg := sigmaSum_nonneg fourthCandidate
+    apply lt_of_le_of_lt ?_ fourth_global_margin
+    exact (mul_le_of_le_one_right (by positivity) hratio).trans
+      (pow_le_pow_left₀ (by positivity)
+        (div_le_div_of_nonneg_left hg (by norm_num) hval) _)
+  have hlocal (p : ℕ) (hp : p ∈ s) :
+      score 107 p (fourthCandidate.factorization p) <
+        (8 / 5 : ℚ) * score 107 p (n.factorization p) :=
+    (div_lt_iff₀ (score_pos 107 p _ (hprime p hp).pos)).mp
+      (local_loss_lt hp hlo hglobal)
+  have hnSub : n.primeFactors ⊆ fourthPrimes.toFinset := by
+    intro p hp
+    have hpp := Nat.prime_of_mem_primeFactors hp
+    by_contra hnot
+    have h37 : 37 ≤ p := by
+      by_contra! h
+      exact hnot (prime_small_four hpp h)
+    have he : 0 < n.factorization p :=
+      hpp.factorization_pos_of_dvd hn.ne' (Nat.dvd_of_mem_primeFactors hp)
+    have hh := hlocal p (Finset.mem_union_right _ hp)
+    rw [factorization_eq_zero_outside fourthCandidate_support hnot, score_zero] at hh
+    have hle := mul_le_mul_of_nonneg_left (fourth_large_prime_score h37 he)
+      (by norm_num : (0 : ℚ) ≤ 8 / 5)
+    norm_num at hle
+    exact (not_lt_of_ge hle) hh
+  have hchoices (p : ℕ) (hp : p ∈ fourthPrimes) : n.factorization p ∈ fourthChoices p := by
+    have hp' := List.mem_toFinset.mpr hp
+    have hpp := fourthPrimes_prime p hp'
+    have hh : score 107 p (fourthExponent p) <
+        (8 / 5 : ℚ) * score 107 p (n.factorization p) := by
+      by_cases hs : p ∈ s
+      · simpa only [fourthCandidate_factorization hp'] using hlocal p hs
+      · have hN : fourthCandidate.factorization p = 0 :=
+          factorization_eq_zero_outside Finset.subset_union_left hs
+        have hn' : n.factorization p = 0 :=
+          factorization_eq_zero_outside Finset.subset_union_right hs
+        rw [← fourthCandidate_factorization hp', hN, hn', score_zero]
+        norm_num
+    obtain ⟨_, hhi, hcut, hcheck⟩ := fourthLocalEvidence_checked hp'
+    have hel : n.factorization p < fourthExponent p + 2 := by
+      by_contra! hh'
+      have hmono := score_le_of_gain_le 107 p (fourthExponent p) hpp.pos hhi
+        (a := fourthExponent p + 2) (by omega) hh'
+      exact (not_lt_of_ge ((mul_le_mul_of_nonneg_left hmono (by norm_num)).trans hcut)) hh
+    exact hcheck ⟨n.factorization p, hel⟩ hh
+  have hvector := vectors_cover fourthChoices fourthPrimes n.factorization hchoices
+  rw [← List.prod_toFinset _ fourthPrimes_nodup, ← List.prod_toFinset _ fourthPrimes_nodup,
+    mass_product hn.ne' hnSub, total_product hn.ne' hnSub] at hvector
+  have hf := List.all_eq_true.mp fourth_vector_check _ hvector
+  exact (not_lt_of_ge hval) ((decide_eq_true_eq.mp hf) hb)
 
 theorem fourth_is_least :
     IsLeast {k : ℕ | 0 < k ∧ Int.floor (sigmaSum k) = (4 : ℤ)} fourthCandidate := by
@@ -423,10 +544,8 @@ theorem fourth_is_least :
   intro n h
   obtain ⟨hn, hfloor⟩ := h
   by_contra! hb
-  have hlt := all_below_four n hn hb
   have hge := (Int.floor_eq_iff.mp hfloor).1
   norm_num at hge
-  exact hlt.not_ge hge
-
+  exact (fourth_compact_below hn hb).not_ge hge
 
 end ReciprocalSigma
